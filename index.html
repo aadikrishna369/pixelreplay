@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PixelReplay — a 16x16 pixel art studio with undo/redo history and a time-lapse replay, built with pure vanilla HTML, CSS and JavaScript.">
+  <title>PixelReplay — 16×16 Pixel Art Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1>Pixel<span>Replay</span></h1>
+        <p>16×16 pixel art studio with a time-lapse replay</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="badge">Pure Vanilla · HTML / CSS / JS</span>
+      <span class="save-state" id="saveState" title="Your artwork and history are stored in this browser only">
+        <span class="save-dot" aria-hidden="true"></span> Auto-saved locally
+      </span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: tools + colour -->
+    <aside class="panel panel-tools" aria-labelledby="toolsHeading">
+      <h2 id="toolsHeading">Tools</h2>
+      <div class="tool-grid" role="group" aria-label="Drawing tools">
+        <button type="button" class="tool-btn is-active" data-tool="brush" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L11 16l-4.2 1.2L8 13l9.5-9.5zM5 19.5c1.8.3 3.4-.2 4.5-1.5L6.8 15.3C5.6 16.4 5 17.8 5 19.5z"/></svg>
+          Brush <kbd>B</kbd>
+        </button>
+        <button type="button" class="tool-btn" data-tool="eraser" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.7 4.3a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L12 16H7.6L4 12.4a2 2 0 0 1 0-2.8l8.9-5.3zM4 19h16v2H4z"/></svg>
+          Eraser <kbd>E</kbd>
+        </button>
+        <button type="button" class="tool-btn" data-tool="fill" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 4.2 12 2l8 8-6.4 6.4a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L12 2M19.5 14.5c1.2 1.5 2 2.7 2 3.8a2 2 0 1 1-4 0c0-1.1.8-2.3 2-3.8z" fill-rule="evenodd"/></svg>
+          Fill <kbd>F</kbd>
+        </button>
+        <button type="button" class="tool-btn" data-tool="picker" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5L11 18H6v-5l8.5-8.5zM17 2l5 5-2.5 2.5-5-5L17 2zM4 20h7v2H4z"/></svg>
+          Picker <kbd>I</kbd>
+        </button>
+      </div>
+
+      <h2 class="section-gap">Colour</h2>
+      <div class="palette" id="palette" role="group" aria-label="Colour palette"></div>
+
+      <label class="custom-colour" for="customColor">
+        <span class="custom-swatch" id="customSwatch" aria-hidden="true"></span>
+        <span class="custom-text">
+          <strong>Custom colour</strong>
+          <small id="currentHex">#FFB347</small>
+        </span>
+        <input type="color" id="customColor" value="#ffb347" aria-label="Pick a custom colour">
+      </label>
+
+      <p class="hint">Tip: right-click drag erases. Arrow keys move on the grid, <kbd>Space</kbd> paints.</p>
+    </aside>
+
+    <!-- Centre: board -->
+    <section class="panel panel-board" aria-labelledby="boardHeading">
+      <div class="board-head">
+        <h2 id="boardHeading">Canvas</h2>
+        <p class="board-stats"><span id="pixelCount">0</span> pixels · <span id="strokeCount">0</span> strokes</p>
+      </div>
+
+      <div class="board-frame">
+        <div class="grid" id="grid" role="grid" aria-label="16 by 16 pixel art grid. Use arrow keys to move and Space to paint."></div>
+        <div class="replay-banner" id="replayBanner" hidden>
+          <span class="rec-dot" aria-hidden="true"></span> REPLAYING
+        </div>
+      </div>
+
+      <div class="progress" id="replayProgress" hidden>
+        <div class="progress-track" role="progressbar" aria-label="Replay progress"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span id="progressLabel">0 / 0</span>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite">Pick a colour and start painting.</p>
+    </section>
+
+    <!-- Right: history + replay + export -->
+    <aside class="panel panel-actions" aria-labelledby="historyHeading">
+      <h2 id="historyHeading">History</h2>
+      <div class="btn-row">
+        <button type="button" class="btn" id="undoBtn" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5v-3.2c3.9 0 6.4 1.6 8 4.2-.6-4.6-3.4-7.4-8-7.8V5z"/></svg>
+          Undo
+        </button>
+        <button type="button" class="btn" id="redoBtn" disabled>
+          Redo
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5v-3.2c-3.9 0-6.4 1.6-8 4.2.6-4.6 3.4-7.4 8-7.8V5z"/></svg>
+        </button>
+      </div>
+      <p class="hint"><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo. A whole drag counts as one stroke.</p>
+
+      <h2 class="section-gap">Time-lapse replay</h2>
+      <button type="button" class="btn btn-primary btn-block" id="replayBtn" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        Replay my artwork
+      </button>
+      <button type="button" class="btn btn-block" id="stopReplayBtn" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        Stop replay
+      </button>
+      <div class="speed-row" role="group" aria-label="Replay speed">
+        <span>Speed</span>
+        <button type="button" class="speed-btn is-active" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" class="speed-btn" data-speed="2" aria-pressed="false">2×</button>
+        <button type="button" class="speed-btn" data-speed="4" aria-pressed="false">4×</button>
+      </div>
+      <p class="hint">Speed can be changed mid-replay — it applies from the next pixel.</p>
+      <button type="button" class="btn btn-block" id="resetReplayBtn" disabled>Reset replay start</button>
+      <p class="hint">Makes the current artwork the replay's first frame, so only strokes you draw after this are replayed.</p>
+
+      <h2 class="section-gap">Board</h2>
+      <button type="button" class="btn btn-block" id="exportBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L12 13.6V3zM5 19h14v2H5z"/></svg>
+        Export PNG
+      </button>
+      <button type="button" class="btn btn-block" id="demoBtn">Load demo art</button>
+      <button type="button" class="btn btn-danger btn-block" id="clearBtn" disabled>Clear board</button>
+      <p class="hint">Clearing also resets the replay to a blank start — and it is still undoable.</p>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    Built with pure vanilla HTML, CSS &amp; JavaScript — no frameworks, no canvas editor, no uploads.
+    Everything is saved in your browser's <code>localStorage</code>.
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
