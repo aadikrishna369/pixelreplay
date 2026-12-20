@@ -7,6 +7,11 @@ A browser-based pixel art editor built with **pure vanilla HTML, CSS and JavaScr
 ![PixelReplay on desktop](screenshots/desktop.png)
 
 
+
+https://github.com/user-attachments/assets/635f6f7c-c74a-45fd-8667-dcb1d1ea1b09
+
+
+
 ## Features
 
 - **16×16 interactive DOM grid** — click or click-and-drag to paint; releasing the pointer outside the grid ends the stroke cleanly (the `pointerup` listener is on `window`, not the grid). Fast drags can't skip cells: `paintLineTo()` interpolates a Bresenham line between pointer positions.
