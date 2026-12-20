@@ -2,11 +2,10 @@
 
 A browser-based pixel art editor built with **pure vanilla HTML, CSS and JavaScript** — no frameworks, no libraries, no build step. The board is a 16×16 grid of DOM elements (CSS Grid), painting is handled with Pointer Events + event delegation, history is a proper branching Undo/Redo stack, and every pixel you paint is recorded so the artwork can be **replayed stroke by stroke** from a blank board.
 
-**Live demo:** <!-- paste your deployed link here -->
+**Live demo:** [<!-- paste your deployed link here -->](https://aadikrishna369.github.io/pixelreplay/)
 
 ![PixelReplay on desktop](screenshots/desktop.png)
 
-![Time-lapse replay in progress](screenshots/replay.png)
 
 ## Features
 
@@ -20,39 +19,6 @@ A browser-based pixel art editor built with **pure vanilla HTML, CSS and JavaScr
 - **Export PNG** — downloads a crisp 512×512 PNG with a transparent background. (Canvas is used *only* to write the PNG file; the editor itself is 100% DOM grid.)
 - **Demo art** — one click loads a sample heart so the replay can be tried immediately.
 - **Accessible** — semantic landmarks, labelled controls with `aria-pressed` states, a live status line, visible focus rings, full keyboard painting (arrow keys move a roving focus cell, `Space`/`Enter` paints), touch painting via Pointer Events, a responsive layout, and `prefers-reduced-motion` support.
-
-## How to run
-
-No build step and no dependencies. Either:
-
-- open `index.html` directly in a browser, or
-- serve the folder with any static server, e.g. `npx serve .` or VS Code Live Server, or
-- deploy the folder as-is to GitHub Pages / Netlify / Vercel.
-
-## Project structure
-
-```
-index.html          markup: toolbar, palette, grid container, history/replay panel
-style.css           "Midnight Ember" dark theme, CSS Grid board, responsive layout
-script.js           all logic (see the data model below)
-screenshots/        screenshots used in this README
-```
-
-## Data model
-
-Everything lives in four structures in `script.js`:
-
-```js
-board      // Array(256) of hex colours, or null for empty. index = row * 16 + column
-undoStack  // one entry per committed action: { label, changes: [{ index, prev, next }] }
-redoStack  // actions removed by undo(), cleared by any new commit
-replayLog  // flat list of single-pixel steps: { index, color }, in painting order
-replayBase // snapshot of the board the replay starts from (blank unless reset)
-```
-
-All pointer listeners are attached to the **parent grid container** (event delegation) — there are never 256 individual listeners. `pointermove` resolves the cell under the pointer with `document.elementFromPoint()`, because touch/pen pointers are implicitly captured by the first cell touched and would otherwise make drag-painting stick to that cell.
-
----
 
 ## README Questions
 
